@@ -1,0 +1,23 @@
+name: Owner approval proof
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: owner-approval-proof
+  cancel-in-progress: false
+
+jobs:
+  approval-proof:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: android-signing-01
+    steps:
+      - name: Confirm owner approval gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'OWNER_APPROVAL_GATE=PASS' 'SIGNING=false' 'TRANSFER=false' 'ARTIFACTS=false'
