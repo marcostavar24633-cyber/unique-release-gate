@@ -1,0 +1,45 @@
+name: Candidate binding fixture
+run-name: fixture-binding ${{ inputs.commitment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commitment:
+        description: "Only a generated synthetic fixture commitment (64 lowercase hex characters); never paste a key, token or private metadata"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: candidate-binding-fixture
+  cancel-in-progress: false
+
+jobs:
+  validate-input:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate opaque fixture commitment
+        shell: bash
+        env:
+          FIXTURE_COMMITMENT: ${{ inputs.commitment }}
+        run: |
+          set -euo pipefail
+          [[ "$FIXTURE_COMMITMENT" =~ ^[0-9a-f]{64}$ ]]
+  approval-proof:
+    needs: validate-input
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: android-signing-01
+    steps:
+      - name: Confirm protected approval of synthetic commitment
+        shell: bash
+        env:
+          FIXTURE_COMMITMENT: ${{ inputs.commitment }}
+        run: |
+          set -euo pipefail
+          [[ "$FIXTURE_COMMITMENT" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s\n' 'OWNER_APPROVAL_GATE=PASS' 'FIXTURE_ONLY=true' 'SIGNING=false' 'TRANSFER=false' 'ARTIFACTS=false'
